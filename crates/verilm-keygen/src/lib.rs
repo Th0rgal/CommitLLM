@@ -17,6 +17,16 @@
 //!
 //! This tool should be run by the verifier (or a trusted party), not the
 //! prover. The prover needs no key material.
+//!
+//! # Key lifetime
+//!
+//! A static key used across many verification sessions is vulnerable to
+//! adaptive query extraction: the prover observes pass/fail results over
+//! time and solves for r (see `freivalds` module docs). Production
+//! deployments should define a key rotation policy — either periodic
+//! re-keying or re-keying on failure-budget exhaustion. Keygen is
+//! expensive (requires reading all weights), so the rotation interval
+//! should balance security against cost.
 
 use std::fs::File;
 use std::path::Path;

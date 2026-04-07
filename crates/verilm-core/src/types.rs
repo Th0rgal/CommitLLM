@@ -579,6 +579,10 @@ impl From<&DeploymentManifest> for OutputSpec {
 /// **If the prover ever sees this key (or any of its fields), the
 /// Freivalds verification is broken** — the prover can forge outputs
 /// that pass the check without running correct inference.
+///
+/// Even without direct access, a prover can extract r (up to scalar
+/// equivalence) by observing Freivalds pass/fail across many sessions.
+/// This key should have a bounded lifetime. See `freivalds` module docs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VerifierKey {
     pub version: u8,

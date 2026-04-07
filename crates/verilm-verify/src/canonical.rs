@@ -2244,6 +2244,19 @@ fn finish(ctx: &Ctx, st: St, coverage: AuditCoverage) -> V4VerifyReport {
 
 // --- Small helpers
 
+/// Run a Freivalds check and record failure if it does not pass.
+///
+/// # Security note — failure monitoring
+///
+/// An honest prover should NEVER fail a Freivalds check (the computation
+/// is deterministic). Every failure is either a bug or an adaptive query
+/// probe attempting to extract the verifier key (see `freivalds` module
+/// docs in verilm-core).
+///
+/// Production integrations should track failure counts per prover and
+/// trigger key rotation when a threshold is exceeded (e.g. >3 failures
+/// per 10k checks). This function currently only records the failure in
+/// the report — it does not enforce a budget or trigger re-keying.
 fn verify_freivalds(
     key: &VerifierKey,
     st: &mut St,

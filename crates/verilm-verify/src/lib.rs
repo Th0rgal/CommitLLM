@@ -1822,6 +1822,14 @@ pub fn verify_v4_legacy(
 /// Returns `(checks_run, failures, final_hidden)`. `final_hidden` is the
 /// i8 hidden state after the last layer, derived from the bridge chain.
 /// Used by verify_v4 for lm_head logit verification.
+///
+/// # Security note
+///
+/// Each `freivalds::check` call in this function leaks one bit about the
+/// secret `r` to the prover (pass vs fail). Over many sessions, an
+/// adversarial prover can extract `r`. See `freivalds` module docs in
+/// verilm-core. Callers should track cumulative Freivalds failure counts
+/// per prover and re-key when a threshold is exceeded.
 fn verify_shell_opening(
     key: &VerifierKey,
     retained: &verilm_core::types::RetainedTokenState,

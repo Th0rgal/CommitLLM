@@ -12,6 +12,26 @@
 //! If the prover knew r, it could forge z satisfying r · z = v · x for
 //! any input x without actually computing Wx. Since v = r^T W and the
 //! prover knows W (open weights), leaking v also leaks r.
+//!
+//! # SECURITY WARNING — Adaptive query key extraction
+//!
+//! The boolean result of `check()` leaks information about `r`. An adversarial
+//! prover with repeated oracle access can extract the ratios r\[i\]/r\[0\] mod p
+//! by submitting crafted z perturbations and observing pass/fail.
+//!
+//! Attack: set delta = e_i - c*e_0, submit z' = z + delta. The check passes
+//! iff c = r\[i\] * r\[0\]^{-1} mod p. Brute force costs O(n*p) queries;
+//! baby-step giant-step reduces this to O(n*sqrt(p)) ~ 268M queries for
+//! dim=4096. Once ratios are known, the attacker can forge arbitrary z' != Wx
+//! that pass the check (null-space perturbation: r*delta = 0).
+//!
+//! Production deployments MUST implement at least one of:
+//! - **Failure budgets**: track Freivalds failures per prover; re-key after
+//!   a small threshold (e.g. 3 failures per 10k checks). An honest prover
+//!   should never fail.
+//! - **Key rotation**: re-generate r after a bounded number of checks.
+//! - **Larger field**: use Fp128 (p ~ 2^128) to make sqrt(p) ~ 2^64 queries
+//!   infeasible. The Fp128 implementation already exists in field.rs.
 
 use crate::field::{Fp, Fp128, Fp64, P64};
 
@@ -59,6 +79,12 @@ pub fn precompute_v(r: &[Fp], weight: &[i8], rows: usize, cols: usize) -> Vec<Fp
 /// The check operates in F_p: both sides are computed mod p.
 /// The prover sends full i32 accumulators (not requantized INT8)
 /// because requantization is lossy and would break the check.
+///
+/// # Security note
+///
+/// The return value is a single bit of information about the secret `r`.
+/// Callers MUST NOT expose this result to the prover over many sessions
+/// without a failure-budget or key-rotation policy. See module-level docs.
 pub fn check(v: &[Fp], x: &[i8], r: &[Fp], z: &[i32]) -> bool {
     let lhs = Fp::dot_fp_i8(v, x);
     let rhs = Fp::dot_fp_i32(r, z);

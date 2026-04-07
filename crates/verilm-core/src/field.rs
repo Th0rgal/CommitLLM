@@ -2,6 +2,20 @@
 //!
 //! All Freivalds checks operate in this field. INT8 values are lifted
 //! into F_p, dot products are accumulated in u128 to avoid overflow.
+//!
+//! # Security notes
+//!
+//! **Field size**: p ~ 2^32 means an adaptive query attack needs O(sqrt(p))
+//! ~ 65k queries per ratio to extract the verifier key via baby-step
+//! giant-step. For dim=4096, this is ~268M total queries — feasible for a
+//! malicious provider processing millions of requests/day. Switching to
+//! Fp128 (p ~ 2^128, sqrt(p) ~ 2^64) makes this infeasible.
+//!
+//! **Non-constant-time arithmetic**: `dot_fp_i8` and `dot_fp_i32` use
+//! data-dependent branches (`if yi >= 0`) on the prover-supplied z/x values.
+//! This is acceptable because the branching depends on prover inputs (not
+//! on the secret r). However, any future function that branches on r values
+//! must use constant-time operations.
 
 pub const P: u64 = 4_294_967_291; // 2^32 - 5
 
